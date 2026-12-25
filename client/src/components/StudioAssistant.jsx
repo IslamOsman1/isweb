@@ -1,76 +1,199 @@
-import { useState } from 'react';
-import { ArrowUpRight, Bot, Send, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Bot, Mic, MicOff, RotateCcw, Send, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteData } from '../data/DataContext';
 import { useRouter } from '../RouterContext';
+import { buildSiteContextSummary, generateStudioReply } from '../aiKnowledge';
 
-function buildReply(input, ar) {
-  const q = input.toLowerCase();
-  if (/سعر|تكلف|باقة|ميزاني|price|cost|budget|pricing|package/.test(q)) {
-    return {
-      text: ar
-        ? 'باقاتنا تبدأ من $1,500 لمواقع الشركات الاحترافية، ومن $3,800 للمتاجر والأنظمة المتكاملة. يمكنك حساب تكلفة مشروعك بدقة في ثوانٍ عبر حاسبة المشروع!'
-        : 'Our engagements start at $1,500 for flagship websites and $3,800 for full e-commerce or SaaS builds. Try our interactive Estimator for an instant breakdown!',
-      action: { label: ar ? 'افتح حاسبة المشروع' : 'Open Estimator', to: '/estimator' },
-    };
-  }
-  if (/وقت|مدة|كم|time|long|week|fast|timeline/.test(q)) {
-    return {
-      text: ar
-        ? 'المواقع التعريفية تستغرق عادةً 2–3 أسابيع، والمتاجر والمنصات المخصصة 4–8 أسابيع، مع تسليمات أسبوعية واضحة يمكنك متابعتها.'
-        : 'Corporate websites typically ship in 2–3 weeks, while custom stores and SaaS MVPs launch in 4–8 weeks with weekly sprint demos.',
-      action: { label: ar ? 'عرض الباقات والمدد' : 'View Pricing & Timelines', to: '/pricing' },
-    };
-  }
-  if (/عمل|مشروع|سابق|نماذج|work|portfolio|case|project/.test(q)) {
-    return {
-      text: ar
-        ? 'بنينا منصات SaaS للتحليلات، متاجر إلكترونية وتطبيقات جوال، ومواقع شركات عالية الأداء. تفضل باستعراض صفحة أعمالنا الكاملة!'
-        : 'We have engineered SaaS analytics dashboards, mobile commerce apps, and enterprise web platforms. Explore our full Work showcase!',
-      action: { label: ar ? 'تصفح صفحة الأعمال' : 'Explore Our Work', to: '/work' },
-    };
-  }
-  if (/تقن|لغ|react|node|ai|tech|stack|mobile|app/.test(q)) {
-    return {
-      text: ar
-        ? 'نستخدم أحدث التقنيات العالمية: React، Next.js، Node.js، MongoDB، React Native/Flutter، ودمج الذكاء الاصطناعي والسحابة بأعلى معايير الأمان.'
-        : 'We engineer with React, Next.js, Node.js, MongoDB/PostgreSQL, React Native/Flutter, Cloud Edge, and custom AI integrations.',
-      action: { label: ar ? 'استعرض صفحة الخدمات' : 'View Services & Stack', to: '/services' },
-    };
-  }
-  return {
-    text: ar
-      ? 'فكرة رائعة! فريق IsWeb Studio جاهز لتحويلها لمنتج رقمي احترافي. أرسل لنا تفاصيل مشروعك وسنتواصل معك خلال 24 ساعة بخطة وتكلفة واضحة.'
-      : 'Sounds exciting! Our engineering leads would love to scope this with you. Send a quick brief and we will reply within 24 hours.',
-    action: { label: ar ? 'ابدأ مشروعك الآن' : 'Start Your Project', to: '/contact' },
-  };
+const STORAGE_KEY = 'isweb_ai_chat_v2';
+
+function renderFormattedText(text) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={idx} className="ai-bold">{part.slice(2, -2)}</strong>;
+    }
+    return <span key={idx}>{part}</span>;
+  });
 }
 
 export default function StudioAssistant() {
   const { lang } = useLanguage();
-  const { navigate } = useRouter();
+  const { content } = useSiteData();
+  const { path, navigate } = useRouter();
   const ar = lang === 'ar';
+
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState([]);
+  const [thinking, setThinking] = useState(false);
+  const [streamingText, setStreamingText] = useState('');
+  const [wizardState, setWizardState] = useState(null);
+  const [lastTopic, setLastTopic] = useState(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const endRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  const hasSpeechRec =
+    typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-24)));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, thinking, streamingText, open]);
+
+  const speakText = (rawText) => {
+    if (!voiceEnabled || typeof window === 'undefined' || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = rawText.replace(/\*\*/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/[•]/g, '');
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = ar ? 'ar-SA' : 'en-US';
+      utter.rate = 1.04;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speech synthesis errors
+    }
+  };
 
   const greeting = ar
-    ? 'مرحبًا! أنا مساعد IsWeb AI الذكي. اسألني عن الأسعار، المدة، التقنيات، أو كيف نبدأ مشروعك.'
-    : 'Hi! I’m the IsWeb AI Concierge. Ask me about pricing, timelines, tech stack, or starting your project.';
+    ? 'مرحبًا! أنا **IsWeb AI** — مدرّب على كل تفاصيل الموقع. تقدر تكتب لي أو تتكلم بالمايكروفون عن أي سؤال أو فكرة مشروع!'
+    : 'Hi! I’m **IsWeb AI** — trained on everything across the studio. Type or use voice to ask anything or scope your project!';
 
-  const quickPrompts = ar
-    ? ['كم تكلفة بناء موقع أو متجر؟', 'كم يستغرق التنفيذ؟', 'ما التقنيات التي تستخدمونها؟', 'أريد رؤية أعمالكم']
-    : ['How much does a project cost?', 'How long does delivery take?', 'What tech stack do you use?', 'Show me your work'];
+  const defaultSuggestions = ar
+    ? ['السلام عليكم', 'عايز أبدأ مشروع', 'إيه خدماتكم؟', 'بكام بناء موقع أو متجر؟', 'ورّيني أعمالكم']
+    : ['Hello!', 'Start a project', 'What services do you offer?', 'How much does a build cost?', 'Show me your projects'];
 
-  const sendMessage = (text) => {
+  const lastBotSuggestions =
+    [...messages].reverse().find((m) => m.role === 'bot' && m.suggestions?.length)?.suggestions ||
+    (messages.length === 0 ? defaultSuggestions : []);
+
+  const sendMessage = async (text) => {
     const clean = text.trim();
-    if (!clean) return;
-    const reply = buildReply(clean, ar);
-    setMessages((prev) => [
-      ...prev,
-      { role: 'user', text: clean },
-      { role: 'bot', text: reply.text, action: reply.action },
-    ]);
+    if (!clean || thinking || streamingText) return;
+
+    const nextHistory = [...messages, { role: 'user', text: clean }];
+    setMessages(nextHistory);
     setDraft('');
+    setThinking(true);
+
+    let reply = null;
+
+    // Try live Gemini backend (/api/chat) first when not inside guided wizard
+    if (!wizardState) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6500);
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: clean,
+            lang,
+            history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+            siteSummary: buildSiteContextSummary(content),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.reply) {
+            reply = {
+              text: data.reply,
+              suggestions: ar
+                ? ['عايز أبدأ مشروع', 'احسب تكلفة مشروعي', 'تواصل مع الفريق']
+                : ['Start a project', 'Estimate cost', 'Contact team'],
+            };
+          }
+        }
+      } catch {
+        // Fallback seamlessly to local NLU brain
+      }
+    }
+
+    if (!reply) {
+      await new Promise((r) => setTimeout(r, 220));
+      reply = generateStudioReply(clean, { ar, content, path, wizardState, lastTopic });
+      setWizardState(reply.nextWizard !== undefined ? reply.nextWizard : null);
+      if (reply.topic) setLastTopic(reply.topic);
+    }
+
+    setThinking(false);
+
+    const fullText = reply.text;
+    let cursor = 0;
+    const step = Math.max(3, Math.ceil(fullText.length / 26));
+    const timer = setInterval(() => {
+      cursor = Math.min(fullText.length, cursor + step);
+      setStreamingText(fullText.slice(0, cursor));
+      if (cursor >= fullText.length) {
+        clearInterval(timer);
+        setStreamingText('');
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'bot',
+            text: fullText,
+            action: reply.action,
+            secondaryAction: reply.secondaryAction,
+            prefillAction: reply.prefillAction,
+            suggestions: reply.suggestions,
+          },
+        ]);
+        speakText(fullText);
+      }
+    }, 22);
+  };
+
+  const toggleMic = () => {
+    if (!hasSpeechRec) return;
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SpeechRec();
+    rec.lang = ar ? 'ar-EG' : 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      setListening(false);
+      if (transcript) sendMessage(transcript);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+
+  const resetChat = () => {
+    setMessages([]);
+    setWizardState(null);
+    setStreamingText('');
+    sessionStorage.removeItem(STORAGE_KEY);
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
   };
 
   return (
@@ -83,51 +206,121 @@ export default function StudioAssistant() {
                 <Sparkles size={16} />
               </span>
               <div>
-                <strong>IsWeb AI Concierge</strong>
+                <strong>IsWeb AI Expert</strong>
                 <small>
                   <span className="live-dot" />
-                  {ar ? 'متصل الآن · رد فوري' : 'Online · Instant guidance'}
+                  {ar ? 'صوت + محادثة ذكية · رد فوري' : 'Voice + Smart Chat · Instant'}
                 </small>
               </div>
             </div>
-            <button type="button" className="ai-close" onClick={() => setOpen(false)} aria-label="Close">
-              <X size={18} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                className={voiceEnabled ? 'ai-close is-voice-on' : 'ai-close'}
+                onClick={() => setVoiceEnabled((v) => !v)}
+                aria-label={ar ? 'تفعيل أو إيقاف الرد الصوتي' : 'Toggle voice replies'}
+                title={ar ? 'الرد الصوتي' : 'Voice reply'}
+              >
+                {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              </button>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  className="ai-close"
+                  onClick={resetChat}
+                  aria-label={ar ? 'محادثة جديدة' : 'Reset chat'}
+                  title={ar ? 'محادثة جديدة' : 'New chat'}
+                >
+                  <RotateCcw size={15} />
+                </button>
+              )}
+              <button type="button" className="ai-close" onClick={() => setOpen(false)} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
           <div className="ai-messages">
             <div className="ai-msg is-bot">
-              <p>{greeting}</p>
+              <p>{renderFormattedText(greeting)}</p>
             </div>
 
-            {messages.length === 0 && (
+            {messages.map((msg, i) => (
+              <div key={i} className={msg.role === 'user' ? 'ai-msg is-user' : 'ai-msg is-bot'}>
+                <p style={{ whiteSpace: 'pre-line' }}>{renderFormattedText(msg.text)}</p>
+                {(msg.action || msg.prefillAction || msg.secondaryAction) && (
+                  <div className="ai-msg-actions-row">
+                    {msg.prefillAction && (
+                      <button
+                        type="button"
+                        className="ai-msg-action"
+                        onClick={() => {
+                          navigate('/contact', { contactDraft: msg.prefillAction.draft });
+                          setOpen(false);
+                        }}
+                      >
+                        <span>{msg.prefillAction.label}</span>
+                        <ArrowUpRight size={14} />
+                      </button>
+                    )}
+                    {msg.action && (
+                      <button
+                        type="button"
+                        className="ai-msg-action"
+                        onClick={() => {
+                          navigate(msg.action.to);
+                          setOpen(false);
+                        }}
+                      >
+                        <span>{msg.action.label}</span>
+                        <ArrowUpRight size={14} />
+                      </button>
+                    )}
+                    {msg.secondaryAction && (
+                      <button
+                        type="button"
+                        className="ai-msg-action is-secondary"
+                        onClick={() => {
+                          navigate(msg.secondaryAction.to);
+                          setOpen(false);
+                        }}
+                      >
+                        <span>{msg.secondaryAction.label}</span>
+                        <ArrowUpRight size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {thinking && (
+              <div className="ai-msg is-bot ai-typing" aria-label="Thinking">
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
+
+            {streamingText && (
+              <div className="ai-msg is-bot">
+                <p style={{ whiteSpace: 'pre-line' }}>
+                  {renderFormattedText(streamingText)}
+                  <span className="ai-stream-cursor" />
+                </p>
+              </div>
+            )}
+
+            {!thinking && !streamingText && lastBotSuggestions.length > 0 && (
               <div className="ai-quick-list">
-                {quickPrompts.map((prompt) => (
+                {lastBotSuggestions.map((prompt) => (
                   <button key={prompt} type="button" className="ai-quick-chip" onClick={() => sendMessage(prompt)}>
                     {prompt}
                   </button>
                 ))}
               </div>
             )}
-
-            {messages.map((msg, i) => (
-              <div key={i} className={msg.role === 'user' ? 'ai-msg is-user' : 'ai-msg is-bot'}>
-                <p>{msg.text}</p>
-                {msg.action && (
-                  <button
-                    type="button"
-                    className="ai-msg-action"
-                    onClick={() => {
-                      navigate(msg.action.to);
-                      setOpen(false);
-                    }}
-                  >
-                    <span>{msg.action.label}</span>
-                    <ArrowUpRight size={14} />
-                  </button>
-                )}
-              </div>
-            ))}
+            <div ref={endRef} />
           </div>
 
           <form
@@ -137,13 +330,32 @@ export default function StudioAssistant() {
               sendMessage(draft);
             }}
           >
+            {hasSpeechRec && (
+              <button
+                type="button"
+                className={listening ? 'ai-mic-btn is-listening' : 'ai-mic-btn'}
+                onClick={toggleMic}
+                aria-label={ar ? 'تحدث بالمايكروفون' : 'Voice input'}
+                title={ar ? 'تحدث بصوتك' : 'Speak'}
+              >
+                {listening ? <MicOff size={15} /> : <Mic size={15} />}
+              </button>
+            )}
             <input
               type="text"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={ar ? 'اكتب سؤالك هنا…' : 'Ask anything about your project…'}
+              placeholder={
+                listening
+                  ? ar
+                    ? 'جاري الاستماع لصوتك…'
+                    : 'Listening…'
+                  : ar
+                  ? 'اكتب أو تحدث عن أي شيء…'
+                  : 'Type or speak anything…'
+              }
             />
-            <button type="submit" aria-label={ar ? 'إرسال' : 'Send'}>
+            <button type="submit" disabled={thinking || Boolean(streamingText)} aria-label={ar ? 'إرسال' : 'Send'}>
               <Send size={16} />
             </button>
           </form>
@@ -158,7 +370,7 @@ export default function StudioAssistant() {
         aria-label={ar ? 'افتح مساعد IsWeb الذكي' : 'Open IsWeb AI Concierge'}
       >
         {open ? <X size={20} /> : <Bot size={21} />}
-        <span>{ar ? 'مساعد AI' : 'AI Concierge'}</span>
+        <span>{ar ? 'مساعد AI' : 'AI Expert'}</span>
       </button>
     </div>
   );

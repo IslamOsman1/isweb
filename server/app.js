@@ -240,6 +240,56 @@ app.delete('/api/requests/:id', requireAdmin, asyncRoute(async (req, res) => {
   res.json({ ok: true });
 }));
 
+app.post('/api/chat', express.json({ limit: '32kb' }), asyncRoute(async (req, res) => {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return res.json({ fallback: true });
+
+  const message = String(req.body?.message || '').trim().slice(0, 1500);
+  if (!message) return res.status(400).json({ error: 'Message is required' });
+
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+  const siteSummary = String(req.body?.siteSummary || '').slice(0, 4000);
+  const lang = req.body?.lang === 'en' ? 'English' : 'Arabic (respond naturally in the exact Arabic dialect or language the user writes in)';
+
+  const systemPrompt = `You are IsWeb AI, the smart, friendly, expert concierge for IsWeb Studio — a flagship software engineering, web/mobile development, SaaS, e-commerce, and AI digital agency.
+Rules:
+- Reply warmly, naturally, and concisely in the SAME language and tone the user uses (if they say "السلام عليكم", reply "وعليكم السلام ورحمة الله وبركاته! أهلاً بك..."; if Egyptian Arabic, reply warmly in natural Arabic; if English or any other language, reply in that language).
+- You can answer ANY question the user asks — about IsWeb Studio, software, business, tech, or general friendly chat — and naturally connect back to how IsWeb Studio can help when relevant.
+- Default language preference: ${lang}.
+- Live Website Context:\n${siteSummary}`;
+
+  const contents = [
+    ...history.map((m) => ({
+      role: m.role === 'user' ? 'user' : 'model',
+      parts: [{ text: String(m.text || '').slice(0, 800) }],
+    })),
+    { role: 'user', parts: [{ text: message }] },
+  ];
+
+  const geminiRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
+      }),
+    }
+  );
+
+  if (!geminiRes.ok) {
+    return res.json({ fallback: true });
+  }
+
+  const data = await geminiRes.json();
+  const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!replyText) return res.json({ fallback: true });
+
+  res.json({ reply: replyText, poweredBy: 'gemini' });
+}));
+
 app.use((error, _req, res, _next) => {
   console.error('API error:', error.name);
   const status = [400, 413].includes(error.status) ? error.status : 500;
