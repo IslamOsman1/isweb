@@ -95,8 +95,7 @@ function buildFallbackKeywords(brandName, lang, services) {
 function SeoHead() {
   const { lang } = useLanguage();
   const { content } = useSiteData();
-  const settings = content?.settings || {};
-  const services = content?.services || [];
+  const { settings, services } = content;
 
   useEffect(() => {
     const brandName = settings.brandName || 'IsWeb Studio';

@@ -1,22 +1,75 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Layout, Smartphone, Code, ShoppingCart, Palette, Wrench } from 'lucide-react';
+import { ArrowUpRight, Code2, LayoutTemplate, Palette, ShoppingBag, Smartphone, Wrench } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
+import { useRouter } from '../RouterContext';
 
-const iconMap = { layout: Layout, smartphone: Smartphone, code: Code, cart: ShoppingCart, palette: Palette, wrench: Wrench };
-function Services() {
-  const { t, lang } = useLanguage();
+const icons = {
+  layout: LayoutTemplate,
+  smartphone: Smartphone,
+  code: Code2,
+  cart: ShoppingBag,
+  palette: Palette,
+  wrench: Wrench,
+};
+
+export default function Services() {
+  const { lang } = useLanguage();
   const { content } = useSiteData();
+  const { navigate } = useRouter();
+  const ar = lang === 'ar';
+
   return (
-    <section id="services" className="py-24 bg-white/[0.02] relative z-10">
-      <div className="container mx-auto px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16"><span className="text-[#00b4db] text-sm font-black tracking-wide">{t('services.badge')}</span><h2 className="text-4xl md:text-5xl font-black mt-3 mb-6 text-white">{t('services.title')}</h2><p className="text-gray-400 leading-relaxed">{t('services.desc')}</p><div className="w-16 h-1 bg-gradient-to-r from-[#00b4db] to-[#00b09b] mx-auto rounded-full mt-6" /></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
-          {content.services.map((item, i) => { const Icon = iconMap[item.icon] || Layout; return <motion.div key={item.id} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: i * 0.06 }} viewport={{ once: true }} className="group bg-white/5 rounded-3xl border border-white/10 p-7 hover:bg-white/[0.08] hover:border-[#00b4db]/40 transition"><div className="w-14 h-14 rounded-2xl bg-[#00b4db]/10 border border-[#00b4db]/20 flex items-center justify-center text-[#00b4db] mb-6 group-hover:scale-110 transition"><Icon /></div><h3 className="text-xl font-black mb-3">{lang === 'ar' ? item.titleAr : item.titleEn}</h3><p className="text-gray-400 text-sm leading-relaxed">{lang === 'ar' ? item.descAr : item.descEn}</p></motion.div> })}
+    <section id="services" className="studio-section section-alt">
+      <div className="studio-container">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">01 / {ar ? 'خبراتنا وخدماتنا' : 'OUR CAPABILITIES'}</span>
+            <h2>
+              {ar ? (
+                <>
+                  كل ما يحتاجه منتجك الرقمي <span className="gradient-text">تحت سقف واحد.</span>
+                </>
+              ) : (
+                <>
+                  Everything your digital product needs <span className="gradient-text">under one roof.</span>
+                </>
+              )}
+            </h2>
+          </div>
+          <p>
+            {ar
+              ? 'نجمع بين التفكير الاستراتيجي وتصميم التجربة والهندسة البرمجية الحديثة لإطلاق حلول متكاملة ترفع مبيعاتك وتبسّط عملياتك.'
+              : 'Strategy, product design, and full-stack engineering working together to ship fast, reliable software that drives measurable growth.'}
+          </p>
+        </div>
+
+        <div className="service-grid">
+          {(content.services || []).map((service, i) => {
+            const Icon = icons[service.icon] || Code2;
+            return (
+              <article className="service-card" key={service.id}>
+                <div className="service-top">
+                  <span className="service-icon-box">
+                    <Icon size={24} strokeWidth={1.7} />
+                  </span>
+                  <span className="index-number">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <h3>{ar ? service.titleAr : service.titleEn}</h3>
+                <p>{ar ? service.descAr : service.descEn}</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/contact', { contactDraft: { message: ar ? `أرغب في الاستفسار عن خدمة: ${service.titleAr}` : `I would like to discuss: ${service.titleEn}` } })}
+                  className="service-link"
+                  style={{ background: 'transparent', borderLeft: 0, borderRight: 0, borderBottom: 0, width: '100%', paddingInline: 0 }}
+                >
+                  <span>{ar ? 'ناقش هذا الحل معنا' : 'Discuss this solution'}</span>
+                  <ArrowUpRight size={18} />
+                </button>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
-export default Services;

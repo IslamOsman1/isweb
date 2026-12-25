@@ -1,13 +1,90 @@
-import React from 'react';
+import { ArrowUpRight, Github, Instagram } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
+import { useRouter } from '../RouterContext';
 
-function Footer() {
-  const { t } = useLanguage();
+export default function Footer() {
+  const { lang } = useLanguage();
   const { content } = useSiteData();
-  const first = content.settings.brandName.split(' ')[0] || 'IsWeb';
-  const rest = content.settings.brandName.split(' ').slice(1).join(' ') || 'Studio';
+  const { navigate } = useRouter();
+  const ar = lang === 'ar';
+  const settings = content.settings;
 
-  return <footer className="bg-black/40 border-t border-white/5 py-12 relative z-10"><div className="container mx-auto px-6"><div className="grid md:grid-cols-3 gap-8 items-center text-center md:text-start"><div><div className="inline-flex text-3xl font-black items-center" dir="ltr"><span className="text-white">{first}</span><span className="text-[#00b4db] ml-1">{rest}</span></div><p className="text-gray-500 text-sm mt-3 max-w-sm">{t('footer.desc')}</p><div className="flex justify-center md:justify-start gap-3 mt-5"><a href={content.settings.facebookUrl} target="_blank" rel="noreferrer" aria-label="Facebook" className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#00b4db]/10 hover:text-[#00b4db] transition"><span className="font-black">f</span></a><a href={content.settings.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#00b4db]/10 hover:text-[#00b4db] transition"><span className="font-black">◎</span></a><a href={content.settings.githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub" className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#00b4db]/10 hover:text-[#00b4db] transition"><span className="font-black">⌘</span></a></div></div><div className="flex flex-wrap justify-center gap-5 text-sm text-gray-400"><a href="#services" className="hover:text-[#00b4db]">{t('nav.services')}</a><a href="#portfolio" className="hover:text-[#00b4db]">{t('nav.portfolio')}</a><a href="#jobs" className="hover:text-[#00b4db]">{t('nav.jobs')}</a><a href="#contact" className="hover:text-[#00b4db]">{t('nav.contact')}</a></div><p className="text-gray-600 text-xs md:text-end">© 2026 {content.settings.brandName}. {t('footer.rights')}</p></div></div></footer>;
+  const go = (to) => (event) => {
+    event.preventDefault();
+    navigate(to);
+  };
+
+  const socials = [
+    [settings.instagramUrl, 'Instagram', <Instagram key="ig" size={14} />],
+    [settings.githubUrl, 'GitHub', <Github key="gh" size={14} />],
+    [settings.facebookUrl, 'Facebook', <ArrowUpRight key="fb" size={14} />],
+  ].filter(([url]) => url);
+
+  return (
+    <footer className="studio-footer">
+      <div className="studio-container">
+        <div className="footer-top">
+          <div className="footer-brand-col">
+            <a href="/" onClick={go('/')} className="studio-brand notranslate">
+              <span className="brand-logo-wrap">
+                <img src="/logo.png" alt={settings.brandName} />
+              </span>
+              <span className="brand-text" dir="ltr">
+                <strong>{settings.brandName}</strong>
+                <small>DIGITAL ENGINEERING</small>
+              </span>
+            </a>
+            <p>
+              {ar
+                ? 'شريكك التقني في تصميم وتطوير المواقع والمتاجر والمنتجات الرقمية بمعايير عالمية.'
+                : 'Your engineering partner for high-velocity websites, e-commerce platforms, and custom digital products.'}
+            </p>
+          </div>
+
+          <div className="footer-links">
+            <div>
+              <h3>{ar ? 'الصفحات' : 'Pages'}</h3>
+              <a href="/services" onClick={go('/services')}>{ar ? 'الخدمات والتقنيات' : 'Services & Stack'}</a>
+              <a href="/work" onClick={go('/work')}>{ar ? 'أعمالنا' : 'Case Studies'}</a>
+              <a href="/estimator" onClick={go('/estimator')}>{ar ? 'حاسبة المشروع' : 'Project Estimator'}</a>
+              <a href="/pricing" onClick={go('/pricing')}>{ar ? 'الباقات والأسعار' : 'Pricing Plans'}</a>
+            </div>
+            <div>
+              <h3>{ar ? 'الاستوديو' : 'Studio'}</h3>
+              <a href="/about" onClick={go('/about')}>{ar ? 'عن الاستوديو والفريق' : 'About & Team'}</a>
+              <a href="/insights" onClick={go('/insights')}>{ar ? 'المقالات الهندسية' : 'Engineering Insights'}</a>
+              <a href="/contact" onClick={go('/contact')}>{ar ? 'تواصل معنا' : 'Contact Us'}</a>
+            </div>
+            <div>
+              <h3>{ar ? 'قانوني والأمان' : 'Legal & Trust'}</h3>
+              <a href="/privacy" onClick={go('/privacy')}>{ar ? 'سياسة الخصوصية' : 'Privacy Policy'}</a>
+              <a href="/terms" onClick={go('/terms')}>{ar ? 'شروط الاستخدام' : 'Terms of Service'}</a>
+              <a href="/security" onClick={go('/security')}>{ar ? 'الأمان و SLA' : 'Security & SLA'}</a>
+            </div>
+            <div>
+              <h3>{ar ? 'تواصل' : 'Connect'}</h3>
+              {socials.map(([url, label, icon]) => (
+                <a key={label} href={url} target="_blank" rel="noreferrer">
+                  <span>{label}</span>
+                  {icon}
+                </a>
+              ))}
+              <a href="/admin">
+                <span>{ar ? 'لوحة الإدارة' : 'Admin Portal'}</span>
+                <ArrowUpRight size={14} />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} {settings.brandName}. {ar ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
+          </span>
+          <span>{ar ? 'مبني بأعلى معايير الأداء والأمان.' : 'Engineered for speed, clarity, and scale.'}</span>
+        </div>
+      </div>
+    </footer>
+  );
 }
-export default Footer;

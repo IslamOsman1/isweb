@@ -2,6 +2,18 @@
 
 واجهة `React + Vite` مع لوحة تحكم `/admin` وواجهة API مبنية بـ `Express` وتخزين محتوى عبر `MongoDB`.
 
+## طلبات العملاء
+
+نموذج التواصل يرسل مباشرة إلى `POST /api/requests` ويحفظ الطلب في MongoDB، بدون EmailJS أو إرسال بريد. يظهر تأكيد الإرسال ورقم الطلب بعد نجاح الحفظ فقط؛ عند فشل الاتصال تبقى بيانات النموذج للمحاولة مجددًا.
+
+لوحة `/admin` تعرض الطلبات مع البحث والتصفية وتغيير الحالة والحذف بتأكيد، وتتحدث تلقائيًا كل 30 ثانية. طلبات العملاء لا تظهر في `/api/content` العام ولا يتم تخزينها في localStorage. تظل الطلبات السابقة المحفوظة في قاعدة البيانات متاحة.
+
+تسجيل الدخول يتحقق من `ADMIN_PASSWORD` على الخادم. احذف `VITE_ADMIN_PASSWORD` القديم من إعدادات Vercel، وغيّر كلمة المرور السابقة لأنها كانت مضمنة في الواجهة. لا تضع كلمة مرور الإدارة في أي متغير يبدأ بـ `VITE_`.
+
+قبل النشر، اضبط `MONGODB_URI` و`ADMIN_PASSWORD` على Vercel، ثم أعد النشر. اختبر إرسال طلب تجريبي وظهوره في `/admin`. الطلبات التي كانت محفوظة فقط في متصفح عميل سابق لا يمكن استرجاعها تلقائيًا من الخادم.
+
+اختبارات مسارات الطلبات: `npm test` (قاعدة بيانات بديلة معزولة للاختبار، بدون الاتصال ببيانات الإنتاج).
+
 ## هيكل المشروع
 
 - `client/`: واجهة `React + Vite`
@@ -29,12 +41,10 @@ PORT=5050
 CLIENT_ORIGIN=http://localhost:5173,http://localhost:*,http://127.0.0.1:*,http://*:5173
 VITE_API_URL=/api
 ADMIN_PASSWORD=change_this_admin_password
-VITE_ADMIN_PASSWORD=change_this_admin_password
 ```
 
 مهم:
 
-- اجعل `ADMIN_PASSWORD` و `VITE_ADMIN_PASSWORD` نفس القيمة.
 - `CLIENT_ORIGIN` يسمح بالوصول من `localhost` و من أي جهاز آخر في نفس الشبكة
 - لا ترفع ملف `.env` إلى GitHub.
 - على Vercel أضف نفس المتغيرات من إعدادات المشروع.
@@ -84,7 +94,6 @@ npm run dev:full
 
 - `MONGODB_URI`
 - `ADMIN_PASSWORD`
-- `VITE_ADMIN_PASSWORD`
 - `VITE_API_URL` وقيمتها `/api`
 - `CLIENT_ORIGIN` وضع رابط موقعك بعد النشر
 - `CLOUDINARY_CLOUD_NAME`

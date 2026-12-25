@@ -7,7 +7,7 @@ export const translations = {
       badge: 'نحول أفكارك إلى واقع رقمي مبهر',
       title1: 'نصمم', title2: 'المستقبل', title3: 'بأكواد', title4: 'إبداعية',
       desc: 'في IsWeb Studio، نمزج بين التصميم والبرمجة والتسويق لنقدم مواقع وتطبيقات ولوحات تحكم تساعد علامتك التجارية على النمو بثقة.',
-      cta: 'ابدأ مشروعك', secondary: 'شاهد أعمالنا', tech: 'تقنيات حديثة', stat1: '+45 مشروع', stat2: 'دعم مستمر', stat3: 'تصميم متجاوب'
+      cta: 'ابدأ مشروعك', secondary: 'شاهد أعمالنا', tech: 'مصمم لعملائك', stat1: 'تطوير حسب احتياجك', stat2: 'خطوات واضحة', stat3: 'تصميم متجاوب'
     },
     services: {
       badge: 'ما الذي نقدمه؟', title: 'خدمات رقمية متكاملة', desc: 'من الفكرة وحتى الإطلاق، نجهز كل ما يحتاجه مشروعك الرقمي بجودة عالية.',
@@ -32,7 +32,7 @@ export const translations = {
       email: 'البريد الإلكتروني', phone: 'الهاتف المحمول', address: 'موقعنا', addressValue: 'نعمل عن بُعد ونخدم العملاء عالميًا',
       nameLabel: 'الاسم', namePlace: 'اسمك الكريم', emailLabel: 'البريد', emailPlace: 'example@mail.com', serviceLabel: 'نوع الخدمة',
       opt1: 'تطوير موقع ويب', opt2: 'تطبيق جوال', opt3: 'نظام إدارة', opt4: 'استشارة', msgLabel: 'تفاصيل المشروع', msgPlace: 'أخبرنا كيف يمكننا مساعدتك...',
-      send: 'إرسال الطلب', sending: 'جاري الإرسال...', success: 'تم إرسال رسالتك بنجاح. سنتواصل معك قريباً.', error: 'تعذر إرسال الرسالة الآن. حاول مرة أخرى.'
+      send: 'إرسال الطلب', sending: 'جاري الإرسال...', success: 'تم استلام طلبك بنجاح. احتفظ برقم الطلب وسنتواصل معك قريبًا.', error: 'تعذر حفظ طلبك الآن. بياناتك ما زالت في النموذج؛ حاول مرة أخرى.'
     },
     dashboard: {
       welcome: 'لوحة تحكم الأدمن', desc: 'تابع الطلبات، المشاريع، العملاء، والرسائل من مكان واحد.', logout: 'خروج',
@@ -49,7 +49,7 @@ export const translations = {
       badge: 'Turning your ideas into digital products',
       title1: 'Designing', title2: 'the Future', title3: 'with', title4: 'Creative Code',
       desc: 'At IsWeb Studio, we combine design, development, and growth thinking to build websites, apps, and dashboards that help your brand scale.',
-      cta: 'Start Your Project', secondary: 'View Work', tech: 'Modern Tech', stat1: '+45 Projects', stat2: 'Ongoing Support', stat3: 'Responsive Design'
+      cta: 'Start Your Project', secondary: 'View Work', tech: 'Built for your customers', stat1: 'Tailored development', stat2: 'A clear process', stat3: 'Responsive design'
     },
     services: {
       badge: 'What we do', title: 'Complete digital services', desc: 'From idea to launch, we prepare everything your digital project needs with high quality.',
@@ -72,7 +72,7 @@ export const translations = {
       title1: "Let's Start", title2: 'Your Next Project', desc: 'Whether you have a clear idea or a rough concept, our team is ready to turn your vision into a successful digital product.',
       email: 'Email Address', phone: 'Phone Number', address: 'Location', addressValue: 'Remote-first, serving clients globally',
       nameLabel: 'Full Name', namePlace: 'Your Name', emailLabel: 'Email', emailPlace: 'example@mail.com', serviceLabel: 'Service Type',
-      opt1: 'Web Development', opt2: 'Mobile App', opt3: 'Management System', opt4: 'Consultation', msgLabel: 'Project Details', msgPlace: 'How can we help you?', send: 'Send Request', sending: 'Sending...', success: 'Your message was sent successfully. We will contact you soon.', error: 'We could not send your message right now. Please try again.'
+      opt1: 'Web Development', opt2: 'Mobile App', opt3: 'Management System', opt4: 'Consultation', msgLabel: 'Project Details', msgPlace: 'How can we help you?', send: 'Send Request', sending: 'Sending...', success: 'Your request has been received. Keep your reference number and we will be in touch.', error: 'We could not send your message right now. Please try again.'
     },
     dashboard: {
       welcome: 'Admin Dashboard', desc: 'Track requests, projects, clients, and messages in one place.', logout: 'Logout',

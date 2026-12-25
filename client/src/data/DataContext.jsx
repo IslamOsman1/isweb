@@ -1,22 +1,26 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { defaultContent } from './defaultContent';
 
 const STORAGE_KEY = 'isweb_content_v3';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'admin123';
 const DataContext = createContext(null);
 
 const makeId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`;
 
 function mergeContent(base, incoming) {
-  return { ...base, ...incoming, settings: { ...base.settings, ...(incoming?.settings || {}) }, jobs: incoming?.jobs || base.jobs || [] };
+  return { ...base, ...incoming, settings: { ...base.settings, ...(incoming?.settings || {}) }, jobs: incoming?.jobs || base.jobs || [], requests: [] };
 }
 
-export const getAdminPassword = () => ADMIN_PASSWORD;
+export const getAdminPassword = () => sessionStorage.getItem('isweb_admin_password') || '';
+export const loginAdmin = async (password) => {
+  const requests = await api('/requests', { headers: { 'Content-Type': 'application/json', 'x-admin-password': password } });
+  if (!Array.isArray(requests)) throw new Error('Invalid login response');
+  sessionStorage.setItem('isweb_admin_password', password);
+};
 
 async function api(path, options = {}) {
   const res = await fetch(`${API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', 'x-admin-password': ADMIN_PASSWORD },
+    headers: { 'Content-Type': 'application/json', ...(getAdminPassword() ? { 'x-admin-password': getAdminPassword() } : {}) },
     ...options,
   });
   const text = await res.text();
@@ -39,7 +43,7 @@ export function DataProvider({ children }) {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       return mergeContent(defaultContent, saved || {});
     } catch {
-      return defaultContent;
+      return { ...defaultContent, requests: [] };
     }
   });
   const [isOnlineDb, setIsOnlineDb] = useState(false);
@@ -47,10 +51,11 @@ export function DataProvider({ children }) {
   useEffect(() => {
     api('/content')
       .then((data) => {
+        setIsOnlineDb(true);
         if (data) {
           const merged = mergeContent(defaultContent, data);
-          setContent(merged);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          setContent((current) => ({ ...merged, requests: current.requests }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...merged, requests: [] }));
           setIsOnlineDb(true);
         }
       })
@@ -59,9 +64,9 @@ export function DataProvider({ children }) {
 
   const persist = async (next) => {
     setContent(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, requests: [] }));
     try {
-      const result = await api('/content', { method: 'PUT', body: JSON.stringify(next) });
+      const result = await api('/content', { method: 'PUT', body: JSON.stringify({ ...next, requests: undefined }) });
       if (result) {
         setIsOnlineDb(true);
         console.log('✅ Data saved to MongoDB');
@@ -76,7 +81,25 @@ export function DataProvider({ children }) {
   const updateItem = (section, id, patch) => persist({ ...content, [section]: (content[section] || []).map((item) => item.id === id ? { ...item, ...patch } : item) });
   const deleteItem = (section, id) => persist({ ...content, [section]: (content[section] || []).filter((item) => item.id !== id) });
   const updateSettings = (patch) => persist({ ...content, settings: { ...content.settings, ...patch } });
-  const addRequest = (request) => addItem('requests', { ...request, status: 'new', budget: request.budget || '-', createdAt: new Date().toISOString().slice(0, 10) });
+  const addRequest = async (request) => {
+    const result = await api('/requests', { method: 'POST', body: JSON.stringify(request) });
+    if (!result?.id) throw new Error('The server did not confirm the request');
+    return result;
+  };
+  const loadRequests = useCallback(async () => {
+    const requests = await api('/requests');
+    if (!Array.isArray(requests)) throw new Error('Invalid requests response');
+    setContent((current) => ({ ...current, requests }));
+    setIsOnlineDb(true);
+  }, []);
+  const changeRequestStatus = async (id, status) => {
+    await api(`/requests/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    setContent((current) => ({ ...current, requests: current.requests.map((item) => item.id === id ? { ...item, status } : item) }));
+  };
+  const removeRequest = async (id) => {
+    await api(`/requests/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    setContent((current) => ({ ...current, requests: current.requests.filter((item) => item.id !== id) }));
+  };
 
   const uploadImage = async (file) => {
     const toDataUrl = (selectedFile) => new Promise((resolve, reject) => {
@@ -89,12 +112,12 @@ export function DataProvider({ children }) {
     try {
       const result = await api('/upload', { method: 'POST', body: JSON.stringify({ file: fileData, folder: 'isweb-studio' }) });
       return result.url;
-    } catch (error) {
+    } catch {
       return fileData;
     }
   };
 
-  const value = useMemo(() => ({ content, isOnlineDb, addItem, updateItem, deleteItem, updateSettings, addRequest, uploadImage, persist }), [content, isOnlineDb]);
+  const value = { content, isOnlineDb, addItem, updateItem, deleteItem, updateSettings, addRequest, loadRequests, changeRequestStatus, removeRequest, uploadImage, persist };
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 

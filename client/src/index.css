@@ -4,16 +4,55 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
 }
 
-/* إخفاء مؤشر الماوس الافتراضي في الأجهزة التي تستخدم ماوس فعلي */
-@media (pointer: fine) {
-  * {
-    cursor: none !important;
-  }
-}
 body {
-  background-color: #0b101e;
-  color: #ffffff;
+  background-color: #050810;
+  color: #f8fafc;
   margin: 0;
+  overflow-x: clip;
+  top: 0 !important;
+}
+
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button, a {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgba(14, 111, 255, 0.35);
+  color: #ffffff;
+}
+
+/* Hide Google Translate default banner/toolbar cleanly */
+.gt-hidden-container,
+.goog-te-banner-frame,
+.goog-te-balloon-frame,
+#goog-gt-tt,
+.goog-tooltip,
+.goog-tooltip:hover,
+iframe.skiptranslate {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+}
+.goog-text-highlight {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

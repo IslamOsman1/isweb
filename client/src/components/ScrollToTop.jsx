@@ -1,42 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { useLanguage } from '../LanguageContext';
 
-function ScrollToTop() {
+export default function ScrollToTop() {
+  const { lang } = useLanguage();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const toggleVisibility = () => {
-      if (window.scrollY > 500) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
-    };
-    window.addEventListener('scroll', toggleVisibility);
+    const toggleVisibility = () => setIsVisible(window.scrollY > 500);
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  if (!isVisible) return null;
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.5 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.5 }}
-          onClick={scrollToTop}
-          className="fixed bottom-8 left-8 z-50 p-4 rounded-full bg-gradient-to-r from-[#00b09b] to-[#00b4db] text-white shadow-lg shadow-[#00b4db]/30 hover:shadow-[#00b4db]/60 transition-shadow duration-300 flex items-center justify-center group"
-          aria-label="العودة للأعلى"
-        >
-          <ArrowUp size={24} className="group-hover:-translate-y-1 transition-transform duration-300" />
-        </motion.button>
-      )}
-    </AnimatePresence>
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      className="back-top"
+      aria-label={lang === 'ar' ? 'العودة للأعلى' : 'Back to top'}
+    >
+      <ArrowUp size={20} />
+    </button>
   );
 }
-
-export default ScrollToTop;

@@ -4,10 +4,12 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 import Content from './models/Content.js';
+import { defaultContent } from '../client/src/data/defaultContent.js';
 
 const app = express();
+const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const MONGODB_URI = (process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/isweb_studio').trim();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'change_this_admin_password';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ENV = process.env.VERCEL_ENV || process.env.NODE_ENV || 'development';
 const IS_PRODUCTION = ENV === 'production';
 
@@ -88,6 +90,11 @@ app.use(
     credentials: true,
   }),
 );
+app.use('/api/requests', express.json({ limit: '16kb' }));
+app.use('/api/requests', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '15mb' }));
 
 app.use(async (_req, _res, next) => {
@@ -109,6 +116,9 @@ app.use(async (_req, _res, next) => {
 
 function requireAdmin(req, res, next) {
   if (req.method === 'GET' && req.path === '/api/content') return next();
+  if (!ADMIN_PASSWORD || ADMIN_PASSWORD === 'change_this_admin_password') {
+    return res.status(503).json({ error: 'Set a strong ADMIN_PASSWORD on the server' });
+  }
   if (req.get('x-admin-password') === ADMIN_PASSWORD) return next();
   return res.status(401).json({ error: 'Invalid admin password' });
 }
@@ -138,24 +148,25 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-app.get('/api/content', async (_req, res) => {
+app.get('/api/content', asyncRoute(async (_req, res) => {
   if (!mongoReady) {
     return res.status(503).json({ error: 'MongoDB is not connected', details: lastMongoError });
   }
-  const doc = await Content.findOne({ key: 'site' }).lean();
+  const doc = await Content.findOne({ key: 'site' }).select('-requests').lean();
   res.json(doc || null);
-});
+}));
 
-app.put('/api/content', requireAdmin, async (req, res) => {
+app.put('/api/content', requireAdmin, asyncRoute(async (req, res) => {
   if (!mongoReady) {
     return res.status(503).json({ error: 'MongoDB is not connected', details: lastMongoError });
   }
-  const payload = { ...req.body, key: 'site' };
-  const doc = await Content.findOneAndUpdate({ key: 'site' }, payload, { new: true, upsert: true }).lean();
+  const fields = ['settings', 'services', 'projects', 'testimonials', 'team', 'posts', 'faqs', 'jobs'];
+  const payload = Object.fromEntries(fields.filter((key) => req.body[key] !== undefined).map((key) => [key, req.body[key]]));
+  const doc = await Content.findOneAndUpdate({ key: 'site' }, { $set: payload }, { new: true, upsert: true }).select('-requests').lean();
   res.json(doc);
-});
+}));
 
-app.post('/api/upload', requireAdmin, async (req, res) => {
+app.post('/api/upload', requireAdmin, asyncRoute(async (req, res) => {
   const { file, folder = 'isweb-studio' } = req.body || {};
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
   if (!file) return res.status(400).json({ error: 'No file was provided' });
@@ -183,6 +194,56 @@ app.post('/api/upload', requireAdmin, async (req, res) => {
   }
 
   res.json({ url: data.secure_url, publicId: data.public_id });
+}));
+
+// Requests are changed atomically, independently of public content edits.
+const requestFields = { name: 120, email: 254, service: 160, message: 5000, phone: 40, company: 160, budget: 120, timeline: 120 };
+function validateRequest(body) {
+  const data = {};
+  for (const [key, max] of Object.entries(requestFields)) {
+    if (body[key] !== undefined && typeof body[key] !== 'string') return null;
+    data[key] = (body[key] || '').trim();
+    if (data[key].length > max) return null;
+  }
+  if (!data.name || !data.service || !data.message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return null;
+  return data;
+}
+
+app.post('/api/requests', asyncRoute(async (req, res) => {
+  const data = validateRequest(req.body || {});
+  if (!data || req.body.website) return res.status(400).json({ error: 'Please check the request fields' });
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Request storage is temporarily unavailable. Please retry.' });
+  const request = { ...data, id: crypto.randomUUID(), status: 'new', createdAt: new Date().toISOString() };
+  const initialContent = Object.fromEntries(Object.entries(defaultContent).filter(([key]) => key !== 'requests'));
+  await Content.updateOne({ key: 'site' }, { $push: { requests: { $each: [request], $position: 0 } }, $setOnInsert: initialContent }, { upsert: true });
+  res.status(201).json({ id: request.id, createdAt: request.createdAt });
+}));
+
+app.get('/api/requests', requireAdmin, asyncRoute(async (_req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Request storage is temporarily unavailable' });
+  const doc = await Content.findOne({ key: 'site' }).select('requests').lean();
+  res.json(doc?.requests || []);
+}));
+
+app.patch('/api/requests/:id', requireAdmin, asyncRoute(async (req, res) => {
+  if (!['new', 'review', 'contacted', 'completed'].includes(req.body?.status)) return res.status(400).json({ error: 'Invalid request status' });
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Request storage is temporarily unavailable' });
+  const result = await Content.updateOne({ key: 'site', 'requests.id': req.params.id }, { $set: { 'requests.$.status': req.body.status } });
+  if (!result.matchedCount) return res.status(404).json({ error: 'Request not found' });
+  res.json({ ok: true });
+}));
+
+app.delete('/api/requests/:id', requireAdmin, asyncRoute(async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Request storage is temporarily unavailable' });
+  const result = await Content.updateOne({ key: 'site', 'requests.id': req.params.id }, { $pull: { requests: { id: req.params.id } } });
+  if (!result.matchedCount) return res.status(404).json({ error: 'Request not found' });
+  res.json({ ok: true });
+}));
+
+app.use((error, _req, res, _next) => {
+  console.error('API error:', error.name);
+  const status = [400, 413].includes(error.status) ? error.status : 500;
+  res.status(status).json({ error: status === 400 ? 'Invalid request body' : status === 413 ? 'Request body is too large' : 'The request could not be completed. Please retry.' });
 });
 
 export default app;

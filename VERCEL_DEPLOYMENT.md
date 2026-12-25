@@ -57,7 +57,6 @@ MONGODB_URI=mongodb+srv://your_username:your_password@cluster0.xxxxx.mongodb.net
 
 ```
 ADMIN_PASSWORD=your_strong_password
-VITE_ADMIN_PASSWORD=your_strong_password
 CLOUDINARY_CLOUD_NAME=your_cloud_name (اختياري)
 CLOUDINARY_API_KEY=your_api_key (اختياري)
 CLOUDINARY_API_SECRET=your_api_secret (اختياري)
@@ -131,7 +130,6 @@ vercel logs --tail
 - ✅ جرّب إعادة deployment
 
 ### 2. "Invalid admin password"
-- ✅ تحقق من `ADMIN_PASSWORD` و `VITE_ADMIN_PASSWORD` متطابقة
 - ✅ أعد deployment بعد التغيير
 
 ### 3. CORS errors

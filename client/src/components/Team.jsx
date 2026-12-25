@@ -1,9 +1,13 @@
-import React from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
-function Team() {
-  const { t, lang } = useLanguage();
+import { useRouter } from '../RouterContext';
+
+export default function Team() {
+  const { lang } = useLanguage();
   const { content } = useSiteData();
-  return <section id="team" className="py-24 bg-white/[0.02] relative z-10"><div className="container mx-auto px-6"><div className="text-center max-w-3xl mx-auto mb-16"><h2 className="text-4xl md:text-5xl font-black mb-4">{t('team.title')}</h2><p className="text-gray-400">{t('team.desc')}</p></div><div className="grid grid-cols-2 lg:grid-cols-4 gap-8">{content.team.map((m) => <div key={m.id} className="text-center group bg-white/5 border border-white/10 rounded-3xl p-6 hover:bg-white/10 transition"><div className="w-28 h-28 md:w-36 md:h-36 mx-auto rounded-full overflow-hidden mb-6 border-2 border-white/10 group-hover:border-[#00b4db] transition duration-500"><img src={m.img} alt={m.name} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition duration-500" /></div><h4 className="font-bold text-lg">{m.name}</h4><p className="text-sm text-gray-500">{lang === 'ar' ? m.roleAr : m.roleEn}</p></div>)}</div></div></section>;
+  const { navigate } = useRouter();
+  const ar = lang === 'ar';
+  if (!content.team?.length) return null;
+  return <section id="team" className="studio-section team-section"><div className="studio-container team-layout"><div><span className="eyebrow">{ar ? 'الناس وراء التفاصيل' : 'THE PEOPLE BEHIND THE CRAFT'}</span><h2>{ar ? <>تصميم وتقنية.<br />بروح فريق واحد.</> : <>Different skills.<br />One shared mindset.</>}</h2><p>{ar ? 'نتشارك الأفكار ونراجع التفاصيل، علشان التجربة النهائية تكون متكاملة من أول شاشة لآخر سطر كود.' : 'We share ideas and review the details, bringing the experience together from the first screen to the last line of code.'}</p><a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }} className="text-link">{ar ? 'تواصل مع الفريق' : 'Connect with the team'}<ArrowUpRight size={18} /></a></div><div className="team-grid">{content.team.map((member) => <article className="team-card" key={member.id}><div className="team-photo">{member.img ? <img src={member.img} alt={member.name} loading="lazy" /> : <span>{member.name?.charAt(0)}</span>}</div><h3>{member.name}</h3><p>{ar ? member.roleAr : member.roleEn}</p></article>)}</div></div></section>;
 }
-export default Team;
