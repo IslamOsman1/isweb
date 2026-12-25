@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Inbox, Mail, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Download, Inbox, Mail, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
 
@@ -74,6 +74,26 @@ export default function RequestInbox() {
       )
   );
 
+  const exportCsv = () => {
+    const headers = ['ID', 'Name', 'Email', 'Phone', 'Company', 'Service', 'Budget', 'Timeline', 'Status', 'CreatedAt', 'Message'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      headers.join(','),
+      ...requests.map((r) =>
+        [r.id, r.name, r.email, r.phone, r.company, r.service, r.budget, r.timeline, r.status, r.createdAt, r.message]
+          .map(esc)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([`\uFEFF${rows.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `isweb-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -100,6 +120,15 @@ export default function RequestInbox() {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          disabled={loading || !requests.length}
+          onClick={exportCsv}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/12 hover:bg-sky-500/20 px-3.5 py-3 text-xs font-bold text-sky-300 disabled:opacity-40"
+        >
+          <Download size={15} />
+          <span>{ar ? 'تصدير CSV' : 'Export CSV'}</span>
+        </button>
         <button
           type="button"
           disabled={loading}

@@ -12,7 +12,7 @@ const icons = {
   wrench: Wrench,
 };
 
-export default function Services() {
+export default function Services({ hideHeading = false }) {
   const { lang } = useLanguage();
   const { content } = useSiteData();
   const { navigate } = useRouter();
@@ -21,27 +21,24 @@ export default function Services() {
   return (
     <section id="services" className="studio-section section-alt">
       <div className="studio-container">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">01 / {ar ? 'خبراتنا وخدماتنا' : 'OUR CAPABILITIES'}</span>
-            <h2>
-              {ar ? (
-                <>
-                  كل ما يحتاجه منتجك الرقمي <span className="gradient-text">تحت سقف واحد.</span>
-                </>
-              ) : (
-                <>
-                  Everything your digital product needs <span className="gradient-text">under one roof.</span>
-                </>
-              )}
-            </h2>
+        {!hideHeading && (
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">01 / {ar ? 'خبراتنا وخدماتنا' : 'OUR CAPABILITIES'}</span>
+              <h2>
+                {ar ? (
+                  <>
+                    كل ما يحتاجه منتجك الرقمي <span className="gradient-text">تحت سقف واحد.</span>
+                  </>
+                ) : (
+                  <>
+                    Everything your digital product needs <span className="gradient-text">under one roof.</span>
+                  </>
+                )}
+              </h2>
+            </div>
           </div>
-          <p>
-            {ar
-              ? 'نجمع بين التفكير الاستراتيجي وتصميم التجربة والهندسة البرمجية الحديثة لإطلاق حلول متكاملة ترفع مبيعاتك وتبسّط عملياتك.'
-              : 'Strategy, product design, and full-stack engineering working together to ship fast, reliable software that drives measurable growth.'}
-          </p>
-        </div>
+        )}
 
         <div className="service-grid">
           {(content.services || []).map((service, i) => {

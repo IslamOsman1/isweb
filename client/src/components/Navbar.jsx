@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Menu, Search, X } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
 import { useRouter } from '../RouterContext';
 import LanguageSwitcher from './LanguageSwitcher';
 
-export default function Navbar() {
+export default function Navbar({ onOpenCommand }) {
   const { lang } = useLanguage();
   const { content } = useSiteData();
   const { path, navigate } = useRouter();
@@ -61,6 +61,17 @@ export default function Navbar() {
         </nav>
 
         <div className="nav-actions">
+          {onOpenCommand && (
+            <button
+              type="button"
+              className="cmd-trigger notranslate"
+              onClick={onOpenCommand}
+              aria-label={ar ? 'بحث سريع (Ctrl+K)' : 'Quick command search (Ctrl+K)'}
+            >
+              <Search size={14} />
+              <kbd>Ctrl K</kbd>
+            </button>
+          )}
           <LanguageSwitcher />
           <a
             href="/contact"

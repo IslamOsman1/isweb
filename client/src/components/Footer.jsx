@@ -40,6 +40,10 @@ export default function Footer() {
                 ? 'شريكك التقني في تصميم وتطوير المواقع والمتاجر والمنتجات الرقمية بمعايير عالمية.'
                 : 'Your engineering partner for high-velocity websites, e-commerce platforms, and custom digital products.'}
             </p>
+            <div className="footer-status-pill">
+              <span className="live-dot" />
+              <span>{ar ? 'جميع الأنظمة تعمل بكفاءة · 99.9% استقرار' : 'All Systems Operational · 99.9% Uptime'}</span>
+            </div>
           </div>
 
           <div className="footer-links">

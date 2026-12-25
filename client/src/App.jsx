@@ -1,13 +1,20 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LanguageProvider, useLanguage } from './LanguageContext';
 import { DataProvider } from './data/DataContext';
 import { RouterProvider, useRouter } from './RouterContext';
 import ScrollToTop from './components/ScrollToTop';
+import StudioEffects from './components/StudioEffects';
+import CommandPalette from './components/CommandPalette';
 import Navbar from './components/Navbar';
 import PageHeader from './components/PageHeader';
 import Hero from './components/Hero';
+import TechMarquee from './components/TechMarquee';
 import AIBlueprint from './components/AIBlueprint';
+import LiveSandbox from './components/LiveSandbox';
+import ROICalculator from './components/ROICalculator';
+import IndustriesBento from './components/IndustriesBento';
+import TransformationShowcase from './components/TransformationShowcase';
 import Services from './components/Services';
 import Portfolio from './components/Portfolio';
 import ProjectEstimator from './components/ProjectEstimator';
@@ -40,16 +47,13 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'الخدمات والقدرات الهندسية' : 'SERVICES & CAPABILITIES'}
-              title={ar ? 'حلول برمجية متكاملة' : 'Full-Cycle Digital'}
+              eyebrow={ar ? 'الخدمات' : 'SERVICES'}
+              title={ar ? 'حلول برمجية' : 'Full-Cycle'}
               highlight={ar ? 'مصممة للنمو.' : 'Engineering.'}
-              subtitle={
-                ar
-                  ? 'نجمع بين التصميم المستقبلي، التطوير فائق الأداء، والبنية السحابية الآمنة لإطلاق منتجاتك بأعلى جودة.'
-                  : 'We unite futuristic product design, high-velocity engineering, and cloud architecture to launch winning software.'
-              }
             />
-            <Services />
+            <Services hideHeading />
+            <IndustriesBento />
+            <TransformationShowcase />
             <TechStack />
             <Process />
             <FinalCTA />
@@ -59,16 +63,12 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'أعمالنا ودراسات الحالة' : 'PORTFOLIO & CASE STUDIES'}
+              eyebrow={ar ? 'أعمالنا' : 'WORK'}
               title={ar ? 'مشاريع حقيقية' : 'Products Built'}
-              highlight={ar ? 'تصنع أثرًا ملموسًا.' : 'For Real Impact.'}
-              subtitle={
-                ar
-                  ? 'استعرض نماذج من المنصات والمتاجر والتطبيقات التي هندسناها، واضغط على أي مشروع لرؤية تفاصيله.'
-                  : 'Explore SaaS platforms, commerce experiences, and enterprise websites engineered by our team.'
-              }
+              highlight={ar ? 'تصنع الفارق.' : 'For Impact.'}
             />
-            <Portfolio />
+            <Portfolio hideHeading />
+            <LiveSandbox />
             <Testimonials />
             <FinalCTA />
           </>
@@ -77,16 +77,12 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'حاسبة المشروع والذكاء المعماري' : 'AI ESTIMATOR & ARCHITECT'}
-              title={ar ? 'خطّط لمشروعك' : 'Scope Your Next Build'}
-              highlight={ar ? 'بدقة وشفافية.' : 'With Precision.'}
-              subtitle={
-                ar
-                  ? 'احصل على تقدير فوري للمدة والميزانية واستعرض المخطط الهندسي المقترح لمشروعك في خطوات بسيطة.'
-                  : 'Generate an instant cost and timeline estimate alongside a live 4-layer engineering blueprint.'
-              }
+              eyebrow={ar ? 'حاسبة المشروع' : 'ESTIMATOR'}
+              title={ar ? 'احسب تكلفة مشروعك' : 'Scope Your Build'}
+              highlight={ar ? 'في ثوانٍ.' : 'In Seconds.'}
             />
-            <ProjectEstimator />
+            <ProjectEstimator hideHeading />
+            <ROICalculator />
             <AIBlueprint />
           </>
         );
@@ -94,16 +90,12 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'الباقات ونماذج الاستثمار' : 'ENGAGEMENT & PRICING'}
-              title={ar ? 'باقات واضحة' : 'Transparent Plans.'}
-              highlight={ar ? 'بدون مفاجآت.' : 'Zero Surprises.'}
-              subtitle={
-                ar
-                  ? 'اختر نموذج التعاون الأنسب لمرحلتك، مع ملكية 100% للكود المصدري والتصميم.'
-                  : 'Choose the partnership tier that fits your roadmap — with full source-code ownership from day one.'
-              }
+              eyebrow={ar ? 'الباقات' : 'PRICING'}
+              title={ar ? 'باقات واضحة' : 'Transparent'}
+              highlight={ar ? 'بدون مفاجآت.' : 'Pricing.'}
             />
-            <PricingPackages />
+            <PricingPackages hideHeading />
+            <ROICalculator />
             <FAQ />
             <FinalCTA />
           </>
@@ -112,14 +104,9 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'عن IsWeb Studio' : 'ABOUT THE STUDIO'}
-              title={ar ? 'فريق هندسي وتصميمي' : 'Engineers & Designers'}
-              highlight={ar ? 'بشغف الابتكار.' : 'Obsessed With Craft.'}
-              subtitle={
-                ar
-                  ? 'تعرّف على فلسفتنا في العمل، الأشخاص خلف الكود، والفرص المتاحة للانضمام إلينا.'
-                  : 'Meet the mindset, the people behind the craft, and open roles to build what comes next with us.'
-              }
+              eyebrow={ar ? 'الاستوديو' : 'STUDIO'}
+              title={ar ? 'فريق هندسي' : 'Engineers'}
+              highlight={ar ? 'بشغف الابتكار.' : 'Of Craft.'}
             />
             <StudioAbout />
             <Team />
@@ -132,16 +119,11 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'المدونة والرؤى الهندسية' : 'ENGINEERING INSIGHTS'}
-              title={ar ? 'مقالات وأفكار' : 'Notes On Craft,'}
-              highlight={ar ? 'في التصميم والتقنية.' : 'Code & Growth.'}
-              subtitle={
-                ar
-                  ? 'نشارك خبراتنا العملية في بناء منتجات أسرع وأكثر أمانًا وتجارب مستخدم تحقق أعلى تحويل.'
-                  : 'Practical perspectives on web architecture, mobile UX, AI workflows, and scaling digital products.'
-              }
+              eyebrow={ar ? 'المقالات' : 'INSIGHTS'}
+              title={ar ? 'أفكار ورؤى' : 'Engineering'}
+              highlight={ar ? 'هندسية.' : 'Insights.'}
             />
-            <Blog />
+            <Blog hideHeading />
             <FinalCTA />
           </>
         );
@@ -149,14 +131,9 @@ function PageView() {
         return (
           <>
             <PageHeader
-              eyebrow={ar ? 'ابدأ مشروعك معنا' : 'START A CONVERSATION'}
-              title={ar ? 'لنحول فكرتك إلى' : 'Let’s Turn Your Vision'}
-              highlight={ar ? 'منتج استثنائي.' : 'Into Reality.'}
-              subtitle={
-                ar
-                  ? 'أرسل لنا تفاصيل مشروعك وسيتواصل معك فريقنا الهندسي خلال 24 ساعة بخطة وتكلفة واضحة.'
-                  : 'Tell us what you are building and our leads will respond within 24 hours with a tailored roadmap.'
-              }
+              eyebrow={ar ? 'تواصل معنا' : 'CONTACT'}
+              title={ar ? 'لنبدأ' : 'Let’s Build'}
+              highlight={ar ? 'مشروعك القادم.' : 'Together.'}
             />
             <Contact />
             <FAQ />
@@ -172,8 +149,12 @@ function PageView() {
         return (
           <>
             <Hero />
+            <TechMarquee />
+            <LiveSandbox />
             <AIBlueprint />
             <Services />
+            <IndustriesBento />
+            <TransformationShowcase />
             <Portfolio />
             <Testimonials />
             <FinalCTA />
@@ -198,18 +179,33 @@ function PageView() {
 }
 
 function Site() {
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <RouterProvider>
       <div className="studio-site">
+        <StudioEffects />
         <a className="skip-link" href="#main-content">
           Skip to content / تخطَّ إلى المحتوى
         </a>
-        <Navbar />
+        <Navbar onOpenCommand={() => setCmdOpen(true)} />
         <main id="main-content">
           <PageView />
         </main>
         <Footer />
         <StudioAssistant />
+        <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
       </div>
     </RouterProvider>
   );

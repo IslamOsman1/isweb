@@ -13,7 +13,7 @@ function resolveBlogImage(img, index) {
   return img;
 }
 
-export default function Blog() {
+export default function Blog({ hideHeading = false }) {
   const { lang } = useLanguage();
   const { content } = useSiteData();
   const ar = lang === 'ar';
@@ -24,27 +24,24 @@ export default function Blog() {
   return (
     <section id="blog" className="studio-section">
       <div className="studio-container">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">05 / {ar ? 'مقالات ورؤى هندسية' : 'ENGINEERING INSIGHTS'}</span>
-            <h2>
-              {ar ? (
-                <>
-                  أفكار تقنية تستحق <span className="gradient-text">المشاركة.</span>
-                </>
-              ) : (
-                <>
-                  Engineering notes <span className="gradient-text">worth reading.</span>
-                </>
-              )}
-            </h2>
+        {!hideHeading && (
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">05 / {ar ? 'مقالات ورؤى هندسية' : 'ENGINEERING INSIGHTS'}</span>
+              <h2>
+                {ar ? (
+                  <>
+                    أفكار تقنية تستحق <span className="gradient-text">المشاركة.</span>
+                  </>
+                ) : (
+                  <>
+                    Engineering notes <span className="gradient-text">worth reading.</span>
+                  </>
+                )}
+              </h2>
+            </div>
           </div>
-          <p>
-            {ar
-              ? 'مقالات مركّزة حول هندسة الويب وتجربة المستخدم وبناء منتجات رقمية تحقق نموًا مستدامًا.'
-              : 'Focused perspectives on modern web architecture, product UX, and shipping software that scales.'}
-          </p>
-        </div>
+        )}
 
         <div className="insight-grid">
           {content.posts.map((post, i) => {

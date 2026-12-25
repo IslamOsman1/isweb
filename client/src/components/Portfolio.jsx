@@ -18,7 +18,7 @@ function resolveProjectImage(img, index) {
   return img;
 }
 
-export default function Portfolio() {
+export default function Portfolio({ hideHeading = false }) {
   const { lang } = useLanguage();
   const { content } = useSiteData();
   const { navigate } = useRouter();
@@ -40,27 +40,24 @@ export default function Portfolio() {
   return (
     <section id="portfolio" className="studio-section">
       <div className="studio-container">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">02 / {ar ? 'أعمال مختارة ودراسات حالة' : 'SELECTED CASE STUDIES'}</span>
-            <h2>
-              {ar ? (
-                <>
-                  مشاريع حقيقية بُنيت <span className="gradient-text">لتصنع نتيجة.</span>
-                </>
-              ) : (
-                <>
-                  Real software engineered <span className="gradient-text">to deliver results.</span>
-                </>
-              )}
-            </h2>
+        {!hideHeading && (
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">02 / {ar ? 'أعمال مختارة ودراسات حالة' : 'SELECTED CASE STUDIES'}</span>
+              <h2>
+                {ar ? (
+                  <>
+                    مشاريع حقيقية بُنيت <span className="gradient-text">لتصنع نتيجة.</span>
+                  </>
+                ) : (
+                  <>
+                    Real software engineered <span className="gradient-text">to deliver results.</span>
+                  </>
+                )}
+              </h2>
+            </div>
           </div>
-          <p>
-            {ar
-              ? 'استعرض نماذج من الأنظمة والمتاجر والمواقع التي صممناها وطوّرناها، واضغط على أي مشروع لاستعراض التفاصيل.'
-              : 'Explore platforms, stores, and applications we have designed and built. Click any card to inspect the full case study.'}
-          </p>
-        </div>
+        )}
 
         <div className="work-filters" aria-label={ar ? 'تصفية المشاريع' : 'Filter projects'}>
           {['all', ...categories].map((key) => (

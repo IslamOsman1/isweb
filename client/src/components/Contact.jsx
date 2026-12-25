@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
 import { useRouter } from '../RouterContext';
+import DiscoveryScheduler from './DiscoveryScheduler';
 
 export default function Contact() {
   const { lang } = useLanguage();
@@ -108,6 +109,15 @@ export default function Contact() {
             <span className="live-dot" />
             <span>{ar ? content.settings.addressAr : content.settings.addressEn}</span>
           </div>
+
+          <DiscoveryScheduler
+            onSelectSlot={(slotText) => {
+              if (!form.current?.elements?.message) return;
+              const current = form.current.elements.message.value.trim();
+              const prefix = ar ? `موعد جلسة الاستكشاف المفضل: ${slotText}` : `Preferred Discovery Call Slot: ${slotText}`;
+              form.current.elements.message.value = current ? `${prefix}\n\n${current}` : prefix;
+            }}
+          />
         </div>
 
         <div className="contact-form-card">

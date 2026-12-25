@@ -92,8 +92,21 @@ function buildFallbackKeywords(brandName, lang, services) {
   return [...baseKeywords, ...serviceKeywords, brandName].join(', ');
 }
 
+const ROUTE_TITLES = {
+  '/services': { ar: 'الخدمات والتقنيات', en: 'Services & Tech Stack' },
+  '/work': { ar: 'أعمالنا ودراسات الحالة', en: 'Work & Case Studies' },
+  '/estimator': { ar: 'حاسبة المشروع والذكاء المعماري', en: 'Project Estimator & AI Architect' },
+  '/pricing': { ar: 'الباقات والأسعار', en: 'Pricing & Engagement Plans' },
+  '/about': { ar: 'عن الاستوديو والفريق', en: 'About Studio & Team' },
+  '/insights': { ar: 'المقالات الهندسية', en: 'Engineering Insights' },
+  '/contact': { ar: 'ابدأ مشروعك وتواصل معنا', en: 'Start a Project & Contact' },
+  '/privacy': { ar: 'سياسة الخصوصية', en: 'Privacy Policy' },
+  '/terms': { ar: 'شروط الاستخدام', en: 'Terms of Service' },
+  '/security': { ar: 'معايير الأمان و SLA', en: 'Security & SLA Standards' },
+};
+
 function SeoHead() {
-  const { lang } = useLanguage();
+  const { lang, activeLang, activeLanguage, languages } = useLanguage();
   const { content } = useSiteData();
   const { settings, services } = content;
 
@@ -119,9 +132,13 @@ function SeoHead() {
       .filter(Boolean);
     const sameAs = socialLinks.length ? socialLinks : DEFAULT_SOCIALS;
 
-    document.title = isAdminPage ? `${brandName} | Admin` : title;
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const routeMeta = ROUTE_TITLES[currentUrl.pathname];
+    const pageTitle = routeMeta
+      ? `${routeMeta[lang]} | ${brandName}`
+      : title;
+    document.title = isAdminPage ? `${brandName} | Admin` : pageTitle;
+    document.documentElement.lang = activeLang;
+    document.documentElement.dir = activeLanguage.dir;
 
     upsertMeta('meta[name="description"]', { name: 'description', content: description });
     upsertMeta('meta[name="keywords"]', { name: 'keywords', content: keywords });
@@ -132,7 +149,7 @@ function SeoHead() {
         ? 'noindex, nofollow, noarchive'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     });
-    upsertMeta('meta[name="theme-color"]', { name: 'theme-color', content: '#0b101e' });
+    upsertMeta('meta[name="theme-color"]', { name: 'theme-color', content: '#050810' });
     upsertMeta('meta[property="og:type"]', { property: 'og:type', content: 'website' });
     upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: brandName });
     upsertMeta('meta[property="og:locale"]', {
@@ -196,7 +213,7 @@ function SeoHead() {
       email: settings.email || undefined,
       description,
       areaServed: lang === 'ar' ? 'العالم' : 'Worldwide',
-      availableLanguage: ['ar', 'en'],
+      availableLanguage: languages.map((l) => l.code),
       address: {
         '@type': 'PostalAddress',
         addressLocality: lang === 'ar' ? settings.addressAr : settings.addressEn,
@@ -219,7 +236,21 @@ function SeoHead() {
         '@id': `${siteUrl}/#organization`,
       },
     });
-  }, [content, lang, settings, services]);
+    if (content.faqs?.length) {
+      upsertScript('faq', {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: content.faqs.map((faq) => ({
+          '@type': 'Question',
+          name: lang === 'ar' ? faq.qAr : faq.qEn || faq.qAr,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: lang === 'ar' ? faq.aAr : faq.aEn || faq.aAr,
+          },
+        })),
+      });
+    }
+  }, [content, lang, activeLang, activeLanguage, languages, settings, services]);
 
   return null;
 }

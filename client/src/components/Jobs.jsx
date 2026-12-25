@@ -1,4 +1,4 @@
-import { ArrowUpRight, BriefcaseBusiness } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, MapPin } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteData } from '../data/DataContext';
 import { useRouter } from '../RouterContext';
@@ -9,6 +9,74 @@ export default function Jobs() {
   const { navigate } = useRouter();
   const ar = lang === 'ar';
   const jobs = content.jobs || [];
+
   if (!jobs.length) return null;
-  return <section id="jobs" className="studio-section jobs-section"><div className="studio-container jobs-layout"><div><span className="eyebrow">{ar ? 'مساحة لأفكار جديدة' : 'ROOM FOR FRESH PERSPECTIVES'}</span><h2>{ar ? 'اصنع معنا اللي جاي.' : 'Make what’s next with us.'}</h2><p>{ar ? 'لو بتحب التصميم والتقنية والاهتمام بالتفاصيل، اكتشف الفرص المتاحة وشاركنا خبراتك من نموذج التواصل.' : 'If you care about design, technology, and the details in between, explore the open roles and introduce yourself through the contact form.'}</p></div><div className="jobs-list">{jobs.map((job) => <article key={job.id}><div className="job-title"><BriefcaseBusiness size={21} /><div><h3>{ar ? job.titleAr : job.titleEn}</h3><p>{ar ? job.locationAr : job.locationEn}<span> / </span>{ar ? job.typeAr : job.typeEn}</p></div><a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact', { contactDraft: { message: ar ? `تقديم على وظيفة: ${job.titleAr}` : `Job application: ${job.titleEn}` } }); }} aria-label={`${ar ? 'التقديم على' : 'Apply for'} ${ar ? job.titleAr : job.titleEn}`}><ArrowUpRight size={23} /></a></div><p className="job-description">{ar ? job.descAr : job.descEn}</p></article>)}</div></div></section>;
+
+  return (
+    <section id="jobs" className="studio-section section-alt">
+      <div className="studio-container jobs-layout">
+        <div>
+          <span className="eyebrow">{ar ? 'انضم لفريقنا' : 'CAREERS AT ISWEB STUDIO'}</span>
+          <h2>
+            {ar ? (
+              <>
+                اصنع معنا الجيل القادم <span className="gradient-text">من المنتجات الرقمية.</span>
+              </>
+            ) : (
+              <>
+                Build the next wave of <span className="gradient-text">digital products with us.</span>
+              </>
+            )}
+          </h2>
+          <p>
+            {ar
+              ? 'نبحث دائمًا عن مطورين ومصممين شغوفين بالأداء والتفاصيل. قدّم على أي فرصة وسيتواصل معك فريقنا مباشرة.'
+              : 'We are always excited to meet sharp engineers and product designers who obsess over craft and velocity.'}
+          </p>
+        </div>
+
+        <div className="jobs-list">
+          {jobs.map((job) => {
+            const jobTitle = ar ? job.titleAr : job.titleEn || job.titleAr;
+            const jobLocation = ar ? job.locationAr : job.locationEn || job.locationAr;
+            const jobType = ar ? job.typeAr : job.typeEn || job.typeAr;
+            return (
+              <article key={job.id}>
+                <div className="job-title">
+                  <span className="service-icon-box" style={{ width: 42, height: 42, borderRadius: 12 }}>
+                    <BriefcaseBusiness size={19} />
+                  </span>
+                  <div>
+                    <h3>{jobTitle}</h3>
+                    <p style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <MapPin size={12} />
+                      <span>{jobLocation}</span>
+                      <span>·</span>
+                      <span>{jobType}</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate('/contact', {
+                        contactDraft: {
+                          message: ar ? `تقديم على وظيفة: ${jobTitle}` : `Job application for: ${jobTitle}`,
+                        },
+                      })
+                    }
+                    className="studio-btn btn-glass"
+                    style={{ marginInlineStart: 'auto', minHeight: 38, padding: '6px 14px', fontSize: 12.5 }}
+                  >
+                    <span>{ar ? 'قدّم الآن' : 'Apply'}</span>
+                    <ArrowUpRight size={15} />
+                  </button>
+                </div>
+                <p className="job-description">{ar ? job.descAr : job.descEn || job.descAr}</p>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
 }

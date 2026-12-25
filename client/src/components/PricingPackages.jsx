@@ -79,7 +79,7 @@ const PACKAGES = [
   },
 ];
 
-export default function PricingPackages() {
+export default function PricingPackages({ hideHeading = false }) {
   const { lang } = useLanguage();
   const { navigate } = useRouter();
   const ar = lang === 'ar';
@@ -98,27 +98,24 @@ export default function PricingPackages() {
   return (
     <section id="pricing" className="studio-section section-alt">
       <div className="studio-container">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">{ar ? 'الباقات ونماذج التعاون' : 'ENGAGEMENT & PRICING'}</span>
-            <h2>
-              {ar ? (
-                <>
-                  استثمار واضح <span className="gradient-text">ومخرجات مضمونة.</span>
-                </>
-              ) : (
-                <>
-                  Transparent investment. <span className="gradient-text">Predictable delivery.</span>
-                </>
-              )}
-            </h2>
+        {!hideHeading && (
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">{ar ? 'الباقات ونماذج التعاون' : 'ENGAGEMENT & PRICING'}</span>
+              <h2>
+                {ar ? (
+                  <>
+                    استثمار واضح <span className="gradient-text">ومخرجات مضمونة.</span>
+                  </>
+                ) : (
+                  <>
+                    Transparent investment. <span className="gradient-text">Predictable delivery.</span>
+                  </>
+                )}
+              </h2>
+            </div>
           </div>
-          <p>
-            {ar
-              ? 'اختر نموذج التعاون الأنسب لمرحلة مشروعك، مع ملكية كاملة للكود والتصميم من اليوم الأول.'
-              : 'Choose the engagement model that fits your stage — with 100% source code ownership and zero hidden fees.'}
-          </p>
-        </div>
+        )}
 
         <div className="pricing-grid">
           {PACKAGES.map((pkg) => (

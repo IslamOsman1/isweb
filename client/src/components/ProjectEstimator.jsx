@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Calculator, Check } from 'lucide-react';
+import { ArrowUpRight, Calculator, Check, Copy } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useRouter } from '../RouterContext';
 
@@ -25,13 +25,14 @@ const SPEEDS = [
   { id: 'dedicated', ar: 'فريق مخصص (Sprint)', en: 'Dedicated Squad', mult: 1.45, weekMult: 0.6 },
 ];
 
-export default function ProjectEstimator() {
+export default function ProjectEstimator({ hideHeading = false }) {
   const { lang } = useLanguage();
   const { navigate } = useRouter();
   const ar = lang === 'ar';
   const [typeId, setTypeId] = useState('saas');
   const [selectedAddons, setSelectedAddons] = useState(['uiux', 'admin']);
   const [speedId, setSpeedId] = useState('standard');
+  const [copied, setCopied] = useState(false);
 
   const project = PROJECT_TYPES.find((p) => p.id === typeId) || PROJECT_TYPES[0];
   const speed = SPEEDS.find((s) => s.id === speedId) || SPEEDS[0];
@@ -50,47 +51,56 @@ export default function ProjectEstimator() {
   const minWeeks = Math.max(1, Math.round((project.baseWeeks + addonsWeeks) * speed.weekMult));
   const maxWeeks = minWeeks + Math.max(1, Math.round(minWeeks * 0.35));
 
-  const applyToContact = () => {
+  const buildSummary = () => {
     const addonLabels = ADDONS.filter((a) => selectedAddons.includes(a.id)).map((a) => (ar ? a.ar : a.en));
-    const summary = ar
+    return ar
       ? `تقدير أولي للمشروع:\n- النوع: ${project.ar}\n- الإضافات: ${addonLabels.join('، ') || 'بدون إضافات'}\n- السرعة: ${speed.ar}\n- المدة المتوقعة: ${minWeeks}–${maxWeeks} أسابيع\n- الميزانية التقديرية: $${minCost.toLocaleString()} – $${maxCost.toLocaleString()}`
       : `Project Estimate:\n- Type: ${project.en}\n- Features: ${addonLabels.join(', ') || 'Core only'}\n- Pace: ${speed.en}\n- Estimated Timeline: ${minWeeks}–${maxWeeks} weeks\n- Indicative Budget: $${minCost.toLocaleString()} – $${maxCost.toLocaleString()}`;
+  };
 
+  const applyToContact = () => {
     navigate('/contact', {
       contactDraft: {
         budget: `$${minCost.toLocaleString()} – $${maxCost.toLocaleString()}`,
-        message: summary,
+        message: buildSummary(),
       },
     });
+  };
+
+  const copyBrief = async () => {
+    try {
+      await navigator.clipboard.writeText(buildSummary());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
   };
 
   return (
     <section id="estimator" className="studio-section section-alt">
       <div className="studio-container">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">
-              <Calculator size={14} />
-              {ar ? 'حاسبة المشروع الذكية' : 'INTERACTIVE PROJECT ESTIMATOR'}
-            </span>
-            <h2>
-              {ar ? (
-                <>
-                  احسب تكلفة ومدة مشروعك <span className="gradient-text">في ثوانٍ.</span>
-                </>
-              ) : (
-                <>
-                  Estimate scope &amp; timeline <span className="gradient-text">in seconds.</span>
-                </>
-              )}
-            </h2>
+        {!hideHeading && (
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">
+                <Calculator size={14} />
+                {ar ? 'حاسبة المشروع الذكية' : 'INTERACTIVE PROJECT ESTIMATOR'}
+              </span>
+              <h2>
+                {ar ? (
+                  <>
+                    احسب تكلفة ومدة مشروعك <span className="gradient-text">في ثوانٍ.</span>
+                  </>
+                ) : (
+                  <>
+                    Estimate scope &amp; timeline <span className="gradient-text">in seconds.</span>
+                  </>
+                )}
+              </h2>
+            </div>
           </div>
-          <p>
-            {ar
-              ? 'اختر نوع المنتج والمميزات التي تحتاجها لتحصل على تقدير فوري للمدة والميزانية، ويمكنك إرساله مباشرة لفريقنا.'
-              : 'Select your product type, core features, and delivery pace to get an instant ballpark estimate you can send straight to our engineers.'}
-          </p>
-        </div>
+        )}
 
         <div className="estimator-shell">
           <div className="estimator-panel">
@@ -177,10 +187,16 @@ export default function ProjectEstimator() {
                 ? 'هذا تقدير مبدئي لمساعدتك في التخطيط. بعد جلسة الاستكشاف نقدم عرضًا نهائيًا ثابت النطاق والمدة.'
                 : 'This is a planning ballpark. After a quick discovery session we share a fixed-scope technical proposal.'}
             </p>
-            <button type="button" className="studio-btn btn-brand" style={{ width: '100%' }} onClick={applyToContact}>
-              <span>{ar ? 'أرسل التقدير للفريق' : 'Send Estimate to Team'}</span>
-              <ArrowUpRight size={18} />
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button type="button" className="studio-btn btn-brand" style={{ width: '100%' }} onClick={applyToContact}>
+                <span>{ar ? 'أرسل التقدير للفريق' : 'Send Estimate to Team'}</span>
+                <ArrowUpRight size={18} />
+              </button>
+              <button type="button" className="studio-btn btn-glass" style={{ width: '100%' }} onClick={copyBrief}>
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+                <span>{copied ? (ar ? 'تم نسخ ملخص المشروع ✓' : 'Project Brief Copied ✓') : ar ? 'نسخ ملخص المشروع' : 'Copy Technical Brief'}</span>
+              </button>
+            </div>
           </aside>
         </div>
       </div>
