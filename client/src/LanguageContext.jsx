@@ -41,7 +41,7 @@ function ensureTranslateScript() {
     if (!window.google?.translate?.TranslateElement) return;
     new window.google.translate.TranslateElement(
       {
-        pageLanguage: 'en',
+        pageLanguage: 'auto',
         includedLanguages: INCLUDED_CODES,
         autoDisplay: false,
       },
@@ -94,17 +94,16 @@ export const LanguageProvider = ({ children }) => {
     setActiveLang(valid);
     localStorage.setItem(LANGUAGE_STORAGE_KEY, valid);
 
-    if (valid === 'ar' || valid === 'en') {
+    if (valid === 'ar') {
       setGoogleTranslateCookie('');
-      // If returning from a Google-translated state, reload cleanly so original crisp DOM text restores
-      if (previous !== 'ar' && previous !== 'en') {
+      if (previous !== 'ar') {
         const url = new URL(window.location.href);
         url.searchParams.set('lang', valid);
         window.location.href = url.toString();
       }
     } else {
       ensureTranslateScript();
-      setGoogleTranslateCookie(`/en/${valid}`);
+      setGoogleTranslateCookie(`/auto/${valid}`);
       setTimeout(() => triggerGoogleTranslate(valid), 120);
     }
   }, [activeLang]);
@@ -122,9 +121,9 @@ export const LanguageProvider = ({ children }) => {
     url.searchParams.set('lang', activeLang);
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
 
-    if (activeLang !== 'ar' && activeLang !== 'en') {
+    if (activeLang !== 'ar') {
       ensureTranslateScript();
-      setGoogleTranslateCookie(`/en/${activeLang}`);
+      setGoogleTranslateCookie(`/auto/${activeLang}`);
       triggerGoogleTranslate(activeLang);
     } else {
       setGoogleTranslateCookie('');
