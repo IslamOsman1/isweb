@@ -22,7 +22,6 @@ import TechStack from './components/TechStack';
 import Process from './components/Process';
 import PricingPackages from './components/PricingPackages';
 import StudioAbout from './components/StudioAbout';
-import Testimonials from './components/Testimonials';
 import Team from './components/Team';
 import FinalCTA from './components/FinalCTA';
 import Blog from './components/Blog';
@@ -69,7 +68,6 @@ function PageView() {
             />
             <Portfolio hideHeading />
             <LiveSandbox />
-            <Testimonials />
             <FinalCTA />
           </>
         );
@@ -110,7 +108,6 @@ function PageView() {
             />
             <StudioAbout />
             <Team />
-            <Testimonials />
             <Jobs />
             <FinalCTA />
           </>
@@ -156,7 +153,6 @@ function PageView() {
             <IndustriesBento />
             <TransformationShowcase />
             <Portfolio />
-            <Testimonials />
             <FinalCTA />
           </>
         );

@@ -3211,3 +3211,105 @@
 @media (max-width: 600px) {
   .industries-grid { grid-template-columns: 1fr; }
 }
+
+
+/* =========================================================
+   Liquid Glass Specular Depth, Shimmer CTAs & Luminous Beams
+   ========================================================= */
+.studio-section {
+  padding-block: 86px;
+}
+
+/* Specular 1px top highlight for authentic Liquid Glass depth */
+.service-card,
+.work-card,
+.pricing-card,
+.blueprint-shell,
+.sandbox-shell,
+.estimator-panel,
+.estimator-summary,
+.roi-controls,
+.roi-results,
+.contact-form-card,
+.metric-card,
+.industry-tile,
+.tech-card,
+.process-step,
+.insight-card,
+.team-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 46px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(16px);
+}
+
+/* Shimmer sweep on primary brand CTA buttons */
+.btn-brand {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 80%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.btn-brand:hover::before {
+  transform: translateX(130%);
+}
+
+/* Animated luminous ambient pulse on Hero Frame */
+@keyframes hero-glow-pulse {
+  0%, 100% {
+    box-shadow:
+      0 32px 96px rgba(0, 0, 0, 0.72),
+      0 0 54px rgba(14, 111, 255, 0.28),
+      0 0 26px rgba(124, 232, 50, 0.14);
+  }
+  50% {
+    box-shadow:
+      0 36px 104px rgba(0, 0, 0, 0.78),
+      0 0 72px rgba(6, 182, 212, 0.34),
+      0 0 42px rgba(124, 232, 50, 0.24);
+  }
+}
+.hero-frame {
+  animation: hero-glow-pulse 5.5s ease-in-out infinite;
+}
+
+/* Subtle glass sheen on Nav & Footer */
+.studio-nav {
+  box-shadow: inset 0 -1px 0 rgba(56, 189, 248, 0.12), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Elevated hover depth on interactive tiles */
+.work-card:hover,
+.service-card:hover,
+.pricing-card:hover,
+.insight-card:hover,
+.industry-tile:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 28px 66px rgba(0, 0, 0, 0.56),
+    0 0 38px rgba(14, 111, 255, 0.18);
+}
+
+/* Kinetic gradient shimmer on highlighted hero words */
+@keyframes gradient-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.gradient-text {
+  background-size: 200% 200%;
+  animation: gradient-flow 7s ease infinite;
+}
