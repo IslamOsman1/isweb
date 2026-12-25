@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LanguageProvider, useLanguage } from './LanguageContext';
 import { DataProvider } from './data/DataContext';
-import { RouterProvider, useRouter } from './RouterContext';
+import { RouterProvider, forceScrollTop, useRouter } from './RouterContext';
 import ScrollToTop from './components/ScrollToTop';
 import StudioEffects from './components/StudioEffects';
 import CommandPalette from './components/CommandPalette';
@@ -14,6 +14,7 @@ import AIBlueprint from './components/AIBlueprint';
 import LiveSandbox from './components/LiveSandbox';
 import ROICalculator from './components/ROICalculator';
 import IndustriesBento from './components/IndustriesBento';
+import InteractiveTerminal from './components/InteractiveTerminal';
 import TransformationShowcase from './components/TransformationShowcase';
 import Services from './components/Services';
 import Portfolio from './components/Portfolio';
@@ -108,6 +109,7 @@ function PageView() {
             />
             <StudioAbout />
             <Team />
+            <InteractiveTerminal />
             <Jobs />
             <FinalCTA />
           </>
@@ -153,6 +155,7 @@ function PageView() {
             <IndustriesBento />
             <TransformationShowcase />
             <Portfolio />
+            <InteractiveTerminal />
             <FinalCTA />
           </>
         );
@@ -160,13 +163,13 @@ function PageView() {
   };
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" onExitComplete={forceScrollTop}>
       <motion.div
         key={path}
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.24, ease: 'easeOut' }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
       >
         {renderPage()}
       </motion.div>

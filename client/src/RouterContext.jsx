@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 
 const RouterContext = createContext();
 
@@ -21,18 +21,40 @@ function normalizePath(pathname) {
   return VALID_ROUTES.has(clean) ? clean : '/';
 }
 
+export function forceScrollTop() {
+  const html = document.documentElement;
+  const prevBehavior = html.style.scrollBehavior;
+  html.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+  html.scrollTop = 0;
+  document.body.scrollTop = 0;
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0);
+    html.scrollTop = 0;
+    document.body.scrollTop = 0;
+    html.style.scrollBehavior = prevBehavior;
+  });
+}
+
 export function RouterProvider({ children }) {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
   const [contactDraft, setContactDraft] = useState(null);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
     const onPopState = () => {
       setPath(normalizePath(window.location.pathname));
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      forceScrollTop();
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  useLayoutEffect(() => {
+    forceScrollTop();
+  }, [path]);
 
   const navigate = useCallback((to, options = {}) => {
     const target = normalizePath(to);
@@ -44,7 +66,7 @@ export function RouterProvider({ children }) {
       window.history.pushState({}, '', `${target}${search}`);
     }
     setPath(target);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    forceScrollTop();
   }, []);
 
   const clearContactDraft = useCallback(() => setContactDraft(null), []);

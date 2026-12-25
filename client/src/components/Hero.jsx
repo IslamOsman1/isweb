@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Calculator } from 'lucide-react';
+import { ArrowUpRight, Calculator, Monitor, Terminal } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useRouter } from '../RouterContext';
 import AuroraCanvas from './AuroraCanvas';
@@ -9,6 +9,7 @@ export default function Hero() {
   const { navigate } = useRouter();
   const ar = lang === 'ar';
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [viewMode, setViewMode] = useState('visual');
 
   const handleTiltMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -86,11 +87,45 @@ export default function Hero() {
               }}
             >
               <div className="hero-frame-inner">
-                <img
-                  src="/images/hero-showcase.jpg"
-                  alt={ar ? 'عرض منصة رقمية من تطوير IsWeb Studio' : 'IsWeb Studio futuristic product showcase'}
-                />
+                {viewMode === 'visual' ? (
+                  <img
+                    src="/images/hero-showcase.jpg"
+                    alt={ar ? 'عرض منصة رقمية من تطوير IsWeb Studio' : 'IsWeb Studio futuristic product showcase'}
+                  />
+                ) : (
+                  <div className="hero-code-view" dir="ltr">
+                    <div className="hero-code-head">
+                      <span>isweb deploy --prod</span>
+                      <span className="hero-code-ok">● LIVE</span>
+                    </div>
+                    <pre>{`$ isweb build --target=edge
+✓ Design System compiled (Liquid Glass)
+✓ 20 Languages auto-translator synced
+✓ MongoDB & Admin API verified (7/7 tests)
+✓ Core Web Vitals: 99 / 100  (< 0.8s)
+✓ Production live → https://iswebstudio.tech`}</pre>
+                  </div>
+                )}
               </div>
+            </div>
+
+            <div className="hero-mode-switch" dir="ltr">
+              <button
+                type="button"
+                className={viewMode === 'visual' ? 'is-active' : ''}
+                onClick={() => setViewMode('visual')}
+              >
+                <Monitor size={13} />
+                <span>UI Preview</span>
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'code' ? 'is-active' : ''}
+                onClick={() => setViewMode('code')}
+              >
+                <Terminal size={13} />
+                <span>Live Deploy</span>
+              </button>
             </div>
           </div>
         </div>
